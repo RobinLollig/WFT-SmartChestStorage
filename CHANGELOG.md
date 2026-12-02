@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+- Allow selected raw food ingredients while V+ Ignore Food stays enabled.
+- Protect food in the hotbar, equipment and quick slots.
+- Add an editable ingredient list.
+
 ## 0.1.2
 - Runtime-only package with a separate source repository.
 

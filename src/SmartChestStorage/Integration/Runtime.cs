@@ -20,6 +20,9 @@ internal sealed class Runtime : IDisposable
     private readonly Harmony harmony = new Harmony(Plugin.Guid);
     private readonly ManualLogSource log;
     private readonly HashSet<string> warnings = new HashSet<string>();
+    private readonly SlotProtection slots;
+    private string? ingredientConfig;
+    private HashSet<string> ingredientPrefabs = new HashSet<string>(StringComparer.Ordinal);
     internal bool Ready;
     internal SweepSession? Active;
     [ThreadStatic] internal static SweepSession? Discovering;
@@ -31,6 +34,7 @@ internal sealed class Runtime : IDisposable
         Settings = settings;
         this.log = log;
         Bindings = new Bindings();
+        slots = new SlotProtection(message => Warn("food-slot-protection", message));
     }
 
     internal static IDisposable Install(Plugin settings, ManualLogSource log)
@@ -87,8 +91,44 @@ internal sealed class Runtime : IDisposable
     internal static bool Eligible(Player player, ItemDrop.ItemData item)
     {
         if (item == null || item.m_shared == null || item.m_stack <= 0) return false;
-        return !ReadExclusions().Rejects(new ItemFlags(player.IsItemEquiped(item), item.IsEquipable(),
-            ItemDataExtensions.IsAmmo(item), ItemDataExtensions.IsFood(item), ItemDataExtensions.IsMead(item)));
+        var exclusions = ReadExclusions();
+        var flags = new ItemFlags(player.IsItemEquiped(item), item.IsEquipable(),
+            ItemDataExtensions.IsAmmo(item), ItemDataExtensions.IsFood(item), ItemDataExtensions.IsMead(item));
+        bool ingredient = Current?.AllowsIngredient(item, flags, exclusions.Food) == true;
+        return !exclusions.Rejects(flags, ingredient);
+    }
+
+    private bool AllowsIngredient(ItemDrop.ItemData item, ItemFlags flags, bool foodIgnored)
+    {
+        if (!Settings.AllowFoodIngredients.Value || !foodIgnored || !flags.Food || flags.Mead || flags.Equipped) return false;
+        // The game identifies bound hotbar items by row zero, regardless of width.
+        if (item.m_gridPos.y == 0) return false;
+        string configured = Settings.FoodIngredientPrefabs.Value;
+        if (!string.Equals(configured, ingredientConfig, StringComparison.Ordinal))
+        {
+            ingredientPrefabs = IngredientPolicy.Parse(configured);
+            ingredientConfig = configured;
+        }
+        string prefab = StorageFilterCore.PrefabId(item);
+        if (!ingredientPrefabs.Contains(prefab)) return false;
+        return IngredientPolicy.AllowsFoodException(true, foodIgnored, flags, prefab,
+            ingredientPrefabs, false, slots.IsProtected(item));
+    }
+
+    private bool HasIngredientMatch(Inventory inventory, Player player, string sharedName)
+    {
+        foreach (var item in player.GetInventory().GetAllItems())
+        {
+            if (item.m_shared?.m_name != sharedName || !Eligible(player, item)) continue;
+            var flags = new ItemFlags(player.IsItemEquiped(item), item.IsEquipable(),
+                ItemDataExtensions.IsAmmo(item), ItemDataExtensions.IsFood(item), ItemDataExtensions.IsMead(item));
+            if (!AllowsIngredient(item, flags, ReadExclusions().Food)) continue;
+            string prefab = StorageFilterCore.PrefabId(item);
+            // Bypass only the food exclusion, retaining an existing matching item
+            // for unfiltered destinations. Never use a display-name alias alone.
+            if (inventory.GetAllItems().Any(existing => StorageFilterCore.PrefabId(existing) == prefab)) return true;
+        }
+        return false;
     }
 
     internal Container? Resolve(Inventory inventory)
@@ -128,6 +168,7 @@ internal sealed class Runtime : IDisposable
                 }
             }
             bool preserve = Active?.PreserveUnfiltered ?? Settings.RespectUnfilteredChestBehavior.Value;
+            if (!filtered && preserve && !result) result = HasIngredientMatch(inventory, player, sharedName);
             result = DestinationPolicy.Accepts(kind, result, preserve);
             Trace(chest!, sharedName, result ? "accepted " + kind : "rejected " + kind);
         }

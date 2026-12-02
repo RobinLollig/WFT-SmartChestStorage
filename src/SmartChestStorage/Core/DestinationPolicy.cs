@@ -36,9 +36,9 @@ internal readonly struct Exclusions
         Mead = mead;
     }
 
-    public bool Rejects(ItemFlags item) => item.Equipped ||
+    public bool Rejects(ItemFlags item, bool allowFoodIngredient = false) => item.Equipped ||
         (Equipment && item.Equipment) || (Ammo && item.Ammo) ||
-        (Food && item.Food) || (Mead && item.Mead);
+        (Food && item.Food && !allowFoodIngredient) || (Mead && item.Mead);
 }
 
 internal enum DestinationKind

@@ -12,6 +12,16 @@ internal static class AssemblyContracts
         using var vplus = AssemblyDefinition.ReadAssembly(paths[1]);
         using var cif = AssemblyDefinition.ReadAssembly(paths[2]);
         using var mod = AssemblyDefinition.ReadAssembly(paths[3]);
+        if (paths.Length == 5)
+        {
+            using var equipmentSlots = AssemblyDefinition.ReadAssembly(paths[4]);
+            var api = equipmentSlots.MainModule.Types.Single(t => t.FullName == "EquipmentAndQuickSlots.API");
+            var slot = api.Methods.Single(m => m.Name == "IsSlotCell");
+            Program.Assert(api.IsPublic && slot.IsPublic && slot.IsStatic && slot.ReturnType.FullName == "System.Boolean");
+            Program.Assert(slot.Parameters.Select(p => p.ParameterType.FullName).SequenceEqual(new[] { "System.Int32", "System.Int32", "System.String&" }));
+            var consumer = mod.MainModule.Types.Single(t => t.FullName == "SmartChestStorage.Integration.SlotProtection");
+            Program.Assert(consumer.Methods.Single(m => m.IsConstructor).Body.Instructions.Any(i => i.Operand as string == "IsSlotCell"));
+        }
         CheckCompiledLookups(game, vplus, cif, mod);
         var patchType = mod.MainModule.Types.Single(t => t.FullName == "SmartChestStorage.Integration.Patches");
         var openGuard = patchType.Methods.Single(m => m.Name == "AfterVPlusPrefix");

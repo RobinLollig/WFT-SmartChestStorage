@@ -22,6 +22,10 @@ Install SmartChestStorage on every depositing client. Install ChestItemFilter on
 
 Chest filters, V+ range, exclusions and access rules still apply. No new buttons or hotkeys.
 
+## Food ingredients
+
+Keep V+ **Ignore Food** enabled. Raw ingredients such as vegetables, berries, mushrooms, raw meat and raw fish can still be deposited. Cooked meals and meads stay excluded; food in hotbar and quick slots stays protected. Edit the ingredient list under `[Food]` if needed.
+
 ## Settings
 
 `BepInEx/config/wft.SmartChestStorage.cfg`
@@ -32,6 +36,8 @@ Chest filters, V+ range, exclusions and access rules still apply. No new buttons
 | PrioritizeFilteredChests | true |
 | RespectUnfilteredChestBehavior | true |
 | DebugLogging | false |
+| AllowFoodIngredients | true |
+| FoodIngredientPrefabs | Raw ingredient prefab IDs |
 
 ## Source
 

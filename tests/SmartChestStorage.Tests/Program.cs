@@ -16,6 +16,9 @@ internal static class Program
     {
         Run("destination matrix and legacy contents", Matrix);
         Run("all V+ exclusions, including equipped items", ExcludedItems);
+        Run("raw ingredient exception excludes meals and meads", IngredientFoods);
+        Run("ingredient food stays in hotbar and protected slots", IngredientSlotProtection);
+        Run("ingredient exception preserves other exclusions and config opt-out", IngredientExclusions);
         Run("stable explicit priority among nearby chests", PriorityOrder);
         Run("open chest first with partial overflow and filter rejection", OpenChestFirst);
         Run("six-chest capacity and fallback simulation", SixChests);
@@ -26,7 +29,7 @@ internal static class Program
         Run("bridge preserves original instructions and labels", InstructionPreservation);
         Run("bridge refuses changed/ambiguous item expression", InvalidInstructions);
         Run("actual Harmony unsafe-open skip preserves the sweep postfix", PrefixDeferral);
-        if (args.Length == 4) Run("actual installed assembly contracts", () => AssemblyContracts.Check(args));
+        if (args.Length is 4 or 5) Run("actual installed assembly contracts", () => AssemblyContracts.Check(args));
         else Console.WriteLine("SKIP assembly contracts: pass game Managed directory, V+ DLL, CIF DLL, and built mod DLL.");
         Console.WriteLine($"RESULT: {passed} passed, {failed} failed. No Valheim process or multiplayer session was run.");
         return failed == 0 ? 0 : 1;
@@ -75,6 +78,51 @@ internal static class Program
         var result = DestinationPolicy.Prioritize(candidates, x => x.StartsWith("assigned-", StringComparison.Ordinal));
         Assert(result.SequenceEqual(new[] { "assigned-stone", "assigned-wood", "near-unfiltered", "far-unfiltered" }));
         Assert(DestinationPolicy.Prioritize(candidates, _ => false).SequenceEqual(candidates));
+    }
+
+    private static void IngredientFoods()
+    {
+        var defaults = IngredientPolicy.Parse(IngredientPolicy.DefaultPrefabs);
+        var food = new ItemFlags(false, false, false, true, false);
+        foreach (var id in new[] { "Carrot", "Onion", "Raspberry", "Mushroom", "Honey", "RawMeat", "FishRaw" })
+            Assert(IngredientPolicy.AllowsFoodException(true, true, food, id, defaults, false, false), id);
+        foreach (var id in new[] { "CarrotSoup", "OnionSoup", "CookedMeat", "Bread", "FishWraps", "RawMeatSoup", "MyModdedMeal", "carrot", "" })
+            Assert(!IngredientPolicy.AllowsFoodException(true, true, food, id, defaults, false, false), "not an ingredient: " + id);
+        var custom = IngredientPolicy.Parse("Carrot, Onion;Carrot, ,MyModdedIngredient");
+        Assert(custom.Count == 3 && custom.Contains("MyModdedIngredient"));
+        Assert(!custom.Contains("MyModdedMeal"));
+        var mead = new ItemFlags(false, false, false, true, true);
+        custom.Add("MeadHealthMinor");
+        Assert(!IngredientPolicy.AllowsFoodException(true, true, mead, "MeadHealthMinor", custom, false, false));
+    }
+
+    private static void IngredientSlotProtection()
+    {
+        var ingredients = IngredientPolicy.Parse("Carrot");
+        var food = new ItemFlags(false, false, false, true, false);
+        foreach (bool hotbar in new[] { false, true })
+            foreach (bool slot in new[] { false, true })
+                Assert(IngredientPolicy.AllowsFoodException(true, true, food, "Carrot", ingredients, hotbar, slot) == (!hotbar && !slot));
+        Assert(!IngredientPolicy.AllowsFoodException(true, true,
+            new ItemFlags(true, false, false, true, false), "Carrot", ingredients, false, false));
+        // A missing/failing installed slot API is represented as protected, never
+        // as permission to deposit. No runtime network or Unity execution here.
+        Assert(!IngredientPolicy.AllowsFoodException(true, true, food, "Carrot", ingredients, false, true));
+    }
+
+    private static void IngredientExclusions()
+    {
+        var ingredients = IngredientPolicy.Parse("Carrot");
+        var food = new ItemFlags(false, false, false, true, false);
+        var exclusions = new Exclusions(true, true, true, true);
+        Assert(exclusions.Rejects(food));
+        Assert(!exclusions.Rejects(food, IngredientPolicy.AllowsFoodException(true, true, food, "Carrot", ingredients, false, false)));
+        Assert(!IngredientPolicy.AllowsFoodException(false, true, food, "Carrot", ingredients, false, false));
+        Assert(!IngredientPolicy.AllowsFoodException(true, false, food, "Carrot", ingredients, false, false));
+        Assert(exclusions.Rejects(new ItemFlags(false, true, false, true, false), true));
+        Assert(exclusions.Rejects(new ItemFlags(false, false, true, true, false), true));
+        Assert(exclusions.Rejects(new ItemFlags(false, false, false, true, true), true));
+        Assert(exclusions.Rejects(new ItemFlags(true, false, false, true, false), true));
     }
 
     private static void OpenChestFirst()

@@ -94,7 +94,11 @@ try {
         & $DotnetPath $compiler /nologo /noconfig /nostdlib /target:exe "/out:$probe" "/r:$framework/mscorlib.dll" "/r:$framework/System.dll" "/r:$framework/System.Core.dll" "/r:$ProfilePath/BepInEx/core/0Harmony.dll" 'tests/SmartChestStorage.HarmonyProbe/Program.cs'
         if ($LASTEXITCODE -ne 0) { throw 'Harmony probe build failed.' }
         $env:SMARTCHEST_HARMONY_PROBE = $probe
-        $output = & $DotnetPath run --project 'tests/SmartChestStorage.Tests/SmartChestStorage.Tests.csproj' -c Release "-p:SmartChestProfilePath=$ProfilePath" -- $GameManagedPath $ValheimPlusPath $ChestItemFilterPath $dll 2>&1
+        $testArguments = @($GameManagedPath, $ValheimPlusPath, $ChestItemFilterPath, $dll)
+        $slotDlls = @(Get-ChildItem -LiteralPath (Join-Path $ProfilePath 'BepInEx/plugins') -Recurse -Filter EquipmentAndQuickSlots.dll)
+        if ($slotDlls.Count -gt 1) { throw 'Remove duplicate EquipmentAndQuickSlots DLLs before testing.' }
+        if ($slotDlls.Count -eq 1) { $testArguments += $slotDlls[0].FullName }
+        $output = & $DotnetPath run --project 'tests/SmartChestStorage.Tests/SmartChestStorage.Tests.csproj' -c Release "-p:SmartChestProfilePath=$ProfilePath" -- @testArguments 2>&1
         $testExit = $LASTEXITCODE
         $output | Write-Output
         $output | Set-Content -LiteralPath (Join-Path $artifacts 'test-results.txt') -Encoding UTF8

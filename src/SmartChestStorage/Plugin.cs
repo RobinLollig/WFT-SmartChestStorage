@@ -12,17 +12,21 @@ namespace SmartChestStorage;
 [BepInDependency(VPlusGuid, BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency(FilterGuid, BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("com.maxsch.valheim.MultiUserChest", BepInDependency.DependencyFlags.SoftDependency)]
+[BepInDependency(EquipmentSlotsGuid, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "wft.SmartChestStorage";
     public const string Name = "SmartChestStorage";
-    public const string Version = "0.1.2";
+    public const string Version = "0.1.3";
     internal const string VPlusGuid = "org.bepinex.plugins.valheim_plus";
     internal const string FilterGuid = "dellarion.valheim.vanillachestitemcategory";
+    internal const string EquipmentSlotsGuid = "randyknapp.mods.equipmentandquickslots";
     internal ConfigEntry<bool> Enabled = null!;
     internal ConfigEntry<bool> PrioritizeFilteredChests = null!;
     internal ConfigEntry<bool> RespectUnfilteredChestBehavior = null!;
     internal ConfigEntry<bool> DebugLogging = null!;
+    internal ConfigEntry<bool> AllowFoodIngredients = null!;
+    internal ConfigEntry<string> FoodIngredientPrefabs = null!;
     private IDisposable? integration;
 
     private void Awake()
@@ -31,6 +35,8 @@ public sealed class Plugin : BaseUnityPlugin
         PrioritizeFilteredChests = Config.Bind("General", "PrioritizeFilteredChests", true, "After trying the open chest, process nearby assigned chests before nearby unfiltered chests.");
         RespectUnfilteredChestBehavior = Config.Bind("General", "RespectUnfilteredChestBehavior", true, "Preserve V+'s existing-item rule for unfiltered chests. False restricts automatic deposits to assigned chests.");
         DebugLogging = Config.Bind("Diagnostics", "DebugLogging", false, "Log bounded, deduplicated destination decisions (at most 40 per sweep).");
+        AllowFoodIngredients = Config.Bind("Food", "AllowFoodIngredients", true, "Allow listed raw ingredients while V+ Ignore Food is on. Food in hotbar, equipment and quick slots stays protected.");
+        FoodIngredientPrefabs = Config.Bind("Food", "FoodIngredientPrefabs", Core.IngredientPolicy.DefaultPrefabs, "Comma-separated ingredient prefab IDs. Cooked meals and meads are not included by default.");
 
         if (!Enabled.Value) { Logger.LogInfo("Disabled; original mods remain in control."); return; }
         if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
