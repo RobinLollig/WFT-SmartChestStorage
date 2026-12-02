@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
+using SmartChestStorage.Core;
 
 namespace SmartChestStorage.Tests;
 
@@ -12,7 +13,7 @@ internal static class AssemblyContracts
         using var vplus = AssemblyDefinition.ReadAssembly(paths[1]);
         using var cif = AssemblyDefinition.ReadAssembly(paths[2]);
         using var mod = AssemblyDefinition.ReadAssembly(paths[3]);
-        if (paths.Length == 5)
+        if (paths.Length >= 5 && paths[4] != "-")
         {
             using var equipmentSlots = AssemblyDefinition.ReadAssembly(paths[4]);
             var api = equipmentSlots.MainModule.Types.Single(t => t.FullName == "EquipmentAndQuickSlots.API");
@@ -22,6 +23,24 @@ internal static class AssemblyContracts
             var consumer = mod.MainModule.Types.Single(t => t.FullName == "SmartChestStorage.Integration.SlotProtection");
             Program.Assert(consumer.Methods.Single(m => m.IsConstructor).Body.Instructions.Any(i => i.Operand as string == "IsSlotCell"));
         }
+        if (paths.Length >= 6)
+        {
+            using var odin = AssemblyDefinition.ReadAssembly(paths[5]);
+            var strings = Types(odin.MainModule.Types).SelectMany(t => t.Methods).Where(m => m.HasBody)
+                .SelectMany(m => m.Body.Instructions).Where(i => i.OpCode.Code == Code.Ldstr)
+                .Select(i => (string)i.Operand).ToHashSet(StringComparer.Ordinal);
+            foreach (var id in PrefabList.Parse(ContainerPrefabPolicy.DefaultPrefabs))
+                Program.Assert(strings.Contains(id), "Container prefab not found in installed OdinArchitect: " + id);
+        }
+        var filterCore = cif.MainModule.Types.Single(t => t.FullName == "VanillaChestItemCategory.StorageFilterCore");
+        var register = filterCore.Methods.Single(m => m.Name == "RegisterContainerPrefab");
+        Program.Assert(filterCore.IsPublic && register.IsPublic && register.IsStatic && register.ReturnType.FullName == "System.Void");
+        Program.Assert(register.Parameters.Count == 1 && register.Parameters[0].ParameterType.FullName == "System.String");
+        var plugin = mod.MainModule.Types.Single(t => t.FullName == "SmartChestStorage.Plugin");
+        var awake = plugin.Methods.Single(m => m.Name == "Awake").Body.Instructions;
+        int registration = awake.IndexOf(awake.Single(i => i.Operand is MethodReference m && m.Name == "StartContainerSupport"));
+        int headless = awake.IndexOf(awake.Single(i => i.Operand is MethodReference m && m.Name == "get_graphicsDeviceType"));
+        Program.Assert(registration < headless, "Container registration must run before the headless return");
         CheckCompiledLookups(game, vplus, cif, mod);
         var patchType = mod.MainModule.Types.Single(t => t.FullName == "SmartChestStorage.Integration.Patches");
         var openGuard = patchType.Methods.Single(m => m.Name == "AfterVPlusPrefix");

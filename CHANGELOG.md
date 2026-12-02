@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+- Add filter support for OdinArchitect storages, crates and barrels.
+- Add server-side container registration and an editable list of extra chest prefabs.
+
 ## 0.1.3
 - Allow selected raw food ingredients while V+ Ignore Food stays enabled.
 - Protect food in the hotbar, equipment and quick slots.

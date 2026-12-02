@@ -19,6 +19,8 @@ internal static class Program
         Run("raw ingredient exception excludes meals and meads", IngredientFoods);
         Run("ingredient food stays in hotbar and protected slots", IngredientSlotProtection);
         Run("ingredient exception preserves other exclusions and config opt-out", IngredientExclusions);
+        Run("OdinArchitect storage and barrel prefab registration", ContainerDefaults);
+        Run("custom container entries deduplicate and reject invalid IDs independently", ContainerCustomEntries);
         Run("stable explicit priority among nearby chests", PriorityOrder);
         Run("open chest first with partial overflow and filter rejection", OpenChestFirst);
         Run("six-chest capacity and fallback simulation", SixChests);
@@ -29,7 +31,7 @@ internal static class Program
         Run("bridge preserves original instructions and labels", InstructionPreservation);
         Run("bridge refuses changed/ambiguous item expression", InvalidInstructions);
         Run("actual Harmony unsafe-open skip preserves the sweep postfix", PrefixDeferral);
-        if (args.Length is 4 or 5) Run("actual installed assembly contracts", () => AssemblyContracts.Check(args));
+        if (args.Length is 4 or 5 or 6) Run("actual installed assembly contracts", () => AssemblyContracts.Check(args));
         else Console.WriteLine("SKIP assembly contracts: pass game Managed directory, V+ DLL, CIF DLL, and built mod DLL.");
         Console.WriteLine($"RESULT: {passed} passed, {failed} failed. No Valheim process or multiplayer session was run.");
         return failed == 0 ? 0 : 1;
@@ -123,6 +125,30 @@ internal static class Program
         Assert(exclusions.Rejects(new ItemFlags(false, false, true, true, false), true));
         Assert(exclusions.Rejects(new ItemFlags(false, false, false, true, true), true));
         Assert(exclusions.Rejects(new ItemFlags(true, false, false, true, false), true));
+    }
+
+    private static void ContainerDefaults()
+    {
+        var registered = new HashSet<string>(StringComparer.Ordinal);
+        int count = ContainerPrefabPolicy.Register(ContainerPrefabPolicy.DefaultPrefabs,
+            id => registered.Add(id), (_, exception) => throw exception);
+        Assert(count == 7 && registered.SetEquals(new[] { "rae_bronze_storage_small", "rae_bronze_storage_big",
+            "rae_iron_storage_small", "rae_iron_storage_big", "IG_Barrels_Closed_Up", "IG_Barrels_Closed_Down", "IG_Wood_Crates" }));
+        Assert(!registered.Contains("Cart") && !registered.Contains("Karve") && !registered.Contains("TombStone"));
+    }
+
+    private static void ContainerCustomEntries()
+    {
+        var registered = new List<string>();
+        var rejected = new List<string>();
+        int count = ContainerPrefabPolicy.Register("MyChest; ,Bad Name, MyChest,SecondChest", id =>
+        {
+            if (id.Contains(' ')) throw new ArgumentException("Invalid prefab ID");
+            registered.Add(id);
+        }, (id, _) => rejected.Add(id));
+        Assert(count == 2 && registered.Contains("MyChest") && registered.Contains("SecondChest"));
+        Assert(rejected.SequenceEqual(new[] { "Bad Name" }));
+        Assert(ContainerPrefabPolicy.Register("", _ => throw new InvalidOperationException(), (_, _) => { }) == 0);
     }
 
     private static void OpenChestFirst()

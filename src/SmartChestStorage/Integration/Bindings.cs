@@ -1,8 +1,6 @@
 using System;
-using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Security.Cryptography;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
 using HarmonyLib;
@@ -15,8 +13,6 @@ namespace SmartChestStorage.Integration;
 internal sealed class Bindings
 {
     internal const string VPlusOwner = "mod.valheim_plus";
-    internal const string VPlusSha256 = "9f6070177a0c58a2edb598b78a7e444dab533d87855c5ecc476e2be244aaae6b";
-    internal const string FilterSha256 = "4c8daf21d204fea3a743bf8c98ead59238a1ee7ee1eae709df3691f23fc0ecbe";
 
     internal readonly MethodInfo StackAll;
     internal readonly MethodInfo NativeContains;
@@ -41,8 +37,8 @@ internal sealed class Bindings
     {
         Assembly vplus = typeof(AutoStackSweep).Assembly;
         Assembly filter = typeof(StorageFilterCore).Assembly;
-        RequireHash(vplus, VPlusSha256);
-        RequireHash(filter, FilterSha256);
+        DependencyIdentity.RequireHash(vplus, DependencyIdentity.VPlusSha256);
+        DependencyIdentity.RequireHash(filter, DependencyIdentity.FilterSha256);
         Type stackPatch = typeof(Inventory_StackAll_Patch);
         Type filterPatch = filter.GetType("VanillaChestItemCategory.StackAllDestinationPatch", true)!;
         Type discovery = vplus.GetType("ValheimPlus.InventoryAssistant", true)!;
@@ -84,12 +80,4 @@ internal sealed class Bindings
     private static MethodInfo Require(Type type, string name, params Type[] args) =>
         AccessTools.DeclaredMethod(type, name, args) ?? throw new MissingMethodException(type.FullName, name);
 
-    private static void RequireHash(Assembly assembly, string expected)
-    {
-        using var sha = SHA256.Create();
-        using var stream = File.OpenRead(assembly.Location);
-        string actual = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
-        if (!string.Equals(actual, expected, StringComparison.Ordinal))
-            throw new InvalidOperationException("Unverified binary for " + assembly.GetName().Name + ". This build supports the recorded official package only.");
-    }
 }

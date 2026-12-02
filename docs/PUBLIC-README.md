@@ -12,7 +12,7 @@ Built for Valheim **1.0.32**. Other dependency versions require an updated compa
 
 ## Installation
 
-Install SmartChestStorage on every depositing client. Install ChestItemFilter on clients **and** the server. Your mod manager installs the listed dependencies.
+Install SmartChestStorage and ChestItemFilter on clients **and** the server. The server enables filters on additional containers; depositing runs on clients. Your mod manager installs the listed dependencies.
 
 ## How it works
 
@@ -21,6 +21,10 @@ Install SmartChestStorage on every depositing client. Install ChestItemFilter on
 3. The open chest fills first. Remaining items go to nearby assigned chests, then normal V+ destinations.
 
 Chest filters, V+ range, exclusions and access rules still apply. No new buttons or hotkeys.
+
+## Additional storage
+
+OdinArchitect bronze/iron storages, crates and barrels use the same filter interface. Other chest prefab IDs can be added under `[Containers]`. Keep this list the same on clients and server, then restart.
 
 ## Food ingredients
 
@@ -38,6 +42,7 @@ Keep V+ **Ignore Food** enabled. Raw ingredients such as vegetables, berries, mu
 | DebugLogging | false |
 | AllowFoodIngredients | true |
 | FoodIngredientPrefabs | Raw ingredient prefab IDs |
+| AdditionalContainerPrefabs | OdinArchitect storage prefab IDs |
 
 ## Source
 

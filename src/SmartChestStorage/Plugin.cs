@@ -17,7 +17,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "wft.SmartChestStorage";
     public const string Name = "SmartChestStorage";
-    public const string Version = "0.1.3";
+    public const string Version = "0.1.4";
     internal const string VPlusGuid = "org.bepinex.plugins.valheim_plus";
     internal const string FilterGuid = "dellarion.valheim.vanillachestitemcategory";
     internal const string EquipmentSlotsGuid = "randyknapp.mods.equipmentandquickslots";
@@ -27,6 +27,7 @@ public sealed class Plugin : BaseUnityPlugin
     internal ConfigEntry<bool> DebugLogging = null!;
     internal ConfigEntry<bool> AllowFoodIngredients = null!;
     internal ConfigEntry<string> FoodIngredientPrefabs = null!;
+    internal ConfigEntry<string> AdditionalContainerPrefabs = null!;
     private IDisposable? integration;
 
     private void Awake()
@@ -37,15 +38,27 @@ public sealed class Plugin : BaseUnityPlugin
         DebugLogging = Config.Bind("Diagnostics", "DebugLogging", false, "Log bounded, deduplicated destination decisions (at most 40 per sweep).");
         AllowFoodIngredients = Config.Bind("Food", "AllowFoodIngredients", true, "Allow listed raw ingredients while V+ Ignore Food is on. Food in hotbar, equipment and quick slots stays protected.");
         FoodIngredientPrefabs = Config.Bind("Food", "FoodIngredientPrefabs", Core.IngredientPolicy.DefaultPrefabs, "Comma-separated ingredient prefab IDs. Cooked meals and meads are not included by default.");
+        AdditionalContainerPrefabs = Config.Bind("Containers", "AdditionalContainerPrefabs", Core.ContainerPrefabPolicy.DefaultPrefabs, "Additional chest prefab IDs supported by ChestItemFilter. OdinArchitect storages, crates and barrels by default. Configure on clients and server; restart after changing.");
 
         if (!Enabled.Value) { Logger.LogInfo("Disabled; original mods remain in control."); return; }
-        if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+        if (!Chainloader.PluginInfos.TryGetValue(FilterGuid, out var filter) ||
+            filter.Metadata.Version != new System.Version(1, 1, 2))
         {
-            Logger.LogInfo("Dedicated/headless server: no client deposit patches are needed. ChestItemFilter is still required on the server.");
+            Logger.LogWarning("Compatibility inactive: ChestItemFilter 1.1.2 is required.");
             return;
         }
-        if (!Chainloader.PluginInfos.TryGetValue(VPlusGuid, out var vplus) ||
-            !Chainloader.PluginInfos.TryGetValue(FilterGuid, out var filter))
+        try { StartContainerSupport(); }
+        catch (Exception exception)
+        {
+            Logger.LogError("Container filter support was not activated. " + exception.Message);
+            return;
+        }
+        if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+        {
+            Logger.LogInfo("Server container filters ready.");
+            return;
+        }
+        if (!Chainloader.PluginInfos.TryGetValue(VPlusGuid, out var vplus))
         {
             Logger.LogWarning("Compatibility inactive: Valheim Plus and ChestItemFilter must both be installed. Original V+ behavior is unchanged.");
             return;
@@ -66,6 +79,9 @@ public sealed class Plugin : BaseUnityPlugin
     // Keep dependency-bound JIT work behind the presence/version guards above.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private IDisposable StartVerifiedIntegration() => Integration.Runtime.Install(this, Logger);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void StartContainerSupport() => Integration.ContainerRegistration.Apply(AdditionalContainerPrefabs.Value, Logger);
 
     private void OnDestroy() { integration?.Dispose(); integration = null; }
 }

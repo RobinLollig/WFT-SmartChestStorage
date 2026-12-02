@@ -98,6 +98,12 @@ try {
         $slotDlls = @(Get-ChildItem -LiteralPath (Join-Path $ProfilePath 'BepInEx/plugins') -Recurse -Filter EquipmentAndQuickSlots.dll)
         if ($slotDlls.Count -gt 1) { throw 'Remove duplicate EquipmentAndQuickSlots DLLs before testing.' }
         if ($slotDlls.Count -eq 1) { $testArguments += $slotDlls[0].FullName }
+        $odinDlls = @(Get-ChildItem -LiteralPath (Join-Path $ProfilePath 'BepInEx/plugins') -Recurse -Filter OdinArchitect.dll)
+        if ($odinDlls.Count -gt 1) { throw 'Remove duplicate OdinArchitect DLLs before testing.' }
+        if ($odinDlls.Count -eq 1) {
+            if ($slotDlls.Count -eq 0) { $testArguments += '-' }
+            $testArguments += $odinDlls[0].FullName
+        }
         $output = & $DotnetPath run --project 'tests/SmartChestStorage.Tests/SmartChestStorage.Tests.csproj' -c Release "-p:SmartChestProfilePath=$ProfilePath" -- @testArguments 2>&1
         $testExit = $LASTEXITCODE
         $output | Write-Output
