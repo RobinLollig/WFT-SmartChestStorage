@@ -3,6 +3,8 @@ param(
     [Parameter(Mandatory = $true)]
     [ValidatePattern('^https://')]
     [string]$SourceUrl,
+    [ValidateSet('Thunderstore', 'Hexium')]
+    [string]$Platform = 'Thunderstore',
     [switch]$SkipPackage
 )
 $ErrorActionPreference = 'Stop'
@@ -22,7 +24,14 @@ foreach ($file in @('manifest.json','CHANGELOG.md','LICENSE','THIRD-PARTY-NOTICE
 }
 $entries['README.md'] = [Text.Encoding]::UTF8.GetBytes($readme)
 $entries['BepInEx/plugins/SmartChestStorage/SmartChestStorage.dll'] = [IO.File]::ReadAllBytes((Join-Path $artifacts 'SmartChestStorage.dll'))
-$output = Join-Path $artifacts "$name.zip"
+if ($Platform -eq 'Hexium') {
+    # Hexium supplies BepInExPack_Valheim; keep the two actual mod dependencies.
+    $manifest.dependencies = @($manifest.dependencies | Where-Object { $_ -notmatch '^denikson-BepInExPack_Valheim-' })
+    $entries['manifest.json'] = [Text.Encoding]::UTF8.GetBytes(($manifest | ConvertTo-Json -Depth 5))
+    $output = Join-Path $artifacts "$name-Hexium.zip"
+} else {
+    $output = Join-Path $artifacts "$name.zip"
+}
 $stream = [IO.File]::Open($output, [IO.FileMode]::Create, [IO.FileAccess]::Write, [IO.FileShare]::None)
 $archive = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Create, $false)
 try {
@@ -37,5 +46,5 @@ try {
     }
 } finally { $archive.Dispose() }
 ((Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($output)) |
-    Set-Content -LiteralPath (Join-Path $artifacts 'PUBLISH-SHA256.txt') -Encoding ASCII
+    Set-Content -LiteralPath (Join-Path $artifacts "PUBLISH-$Platform-SHA256.txt") -Encoding ASCII
 Write-Output "Runtime package: $output"
