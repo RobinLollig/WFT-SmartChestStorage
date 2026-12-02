@@ -1,0 +1,24 @@
+{
+  "sdk": {
+    "version": "8.0.428",
+    "download": "https://dotnetcli.blob.core.windows.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-win-x64.zip",
+    "sha512": "cce1dc5cfb2c5b73ddd9d3658f6009deb85be3a58dbec44a6dfe3910bb32b044ad2fc6bb28c77aded70c73270a204d207fe790dcb82ffca6c7b42c1335b51c21"
+  },
+  "valheimPlus": {
+    "package": "Grantapher-ValheimPlus_Grantapher_Temporary-10.4.0",
+    "assemblyVersion": "10.4.0.0",
+    "sourceCommit": "1c3a7cf7391c71a10e0d3d3e7ee95d65db5c971d",
+    "dllSha256": "9f6070177a0c58a2edb598b78a7e444dab533d87855c5ecc476e2be244aaae6b"
+  },
+  "chestItemFilter": {
+    "package": "Dellarion-ChestItemFilter-1.1.2",
+    "download": "https://thunderstore.io/package/download/Dellarion/ChestItemFilter/1.1.2/",
+    "packageSha256": "f31e159a74bbdcc94b77eb3abb1ca8c273a3bf45054cfe8cdde6131c6fceb1e9",
+    "dllSha256": "4c8daf21d204fea3a743bf8c98ead59238a1ee7ee1eae709df3691f23fc0ecbe"
+  },
+  "references": {
+    "game": "Valheim 1.0.32 (locally supplied assemblies; never redistributed)",
+    "bepInEx": "denikson-BepInExPack_Valheim-5.4.2360",
+    "multiUserChest": "0.6.2 inspected; multiplayer interoperability NOT certified"
+  }
+}

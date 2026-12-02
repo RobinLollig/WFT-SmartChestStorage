@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+artifacts/
+.local/
+*.user
+*.suo
+*.dll
+*.pdb
+*.zip
+.vs/

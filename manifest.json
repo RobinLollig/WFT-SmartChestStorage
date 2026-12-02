@@ -1,0 +1,11 @@
+{
+  "name": "SmartChestStorage",
+  "version_number": "0.1.2",
+  "website_url": "https://github.com/RobinLollig/WFT-SmartChestStorage",
+  "description": "Connects Valheim Plus Stack All to ChestItemFilter assignments: open chest first, then nearby assigned chests, including empty ones.",
+  "dependencies": [
+    "denikson-BepInExPack_Valheim-5.4.2360",
+    "Grantapher-ValheimPlus_Grantapher_Temporary-10.4.0",
+    "Dellarion-ChestItemFilter-1.1.2"
+  ]
+}

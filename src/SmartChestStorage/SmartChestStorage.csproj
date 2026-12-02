@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>SmartChestStorage</AssemblyName>
+    <RootNamespace>SmartChestStorage</RootNamespace>
+    <Version>0.1.2</Version>
+    <AssemblyVersion>0.1.2.0</AssemblyVersion>
+    <FileVersion>0.1.2.0</FileVersion>
+    <Description>ChestItemFilter destination compatibility for the existing Valheim Plus Stack All button.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="BepInEx"><HintPath>$(SmartChestProfilePath)/BepInEx/core/BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(SmartChestProfilePath)/BepInEx/core/0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(SmartChestGameManagedPath)/UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(SmartChestGameManagedPath)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="assembly_valheim"><HintPath>$(SmartChestGameManagedPath)/assembly_valheim.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="assembly_utils"><HintPath>$(SmartChestGameManagedPath)/assembly_utils.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="ValheimPlus"><HintPath>$(SmartChestVPlusPath)</HintPath><Private>false</Private></Reference>
+    <Reference Include="ChestItemFilter"><HintPath>$(SmartChestFilterPath)</HintPath><Private>false</Private></Reference>
+    <!-- The game supplies transitive runtime dependencies. Do not mix its Mono BCL
+         with the SDK's reference pack or copy proprietary references to output. -->
+    <Reference Update="assembly_valheim;assembly_utils;ValheimPlus;ChestItemFilter;BepInEx;0Harmony">
+      <ExternallyResolved>true</ExternallyResolved>
+    </Reference>
+  </ItemGroup>
+  <Target Name="ValidateLocalReferences" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(SmartChestVPlusPath)')" Text="Provide SmartChestVPlusPath or use build.ps1 with a Valheim Plus 10.4.0 profile." />
+    <Error Condition="!Exists('$(SmartChestFilterPath)')" Text="Provide SmartChestFilterPath for ChestItemFilter 1.1.2, or use build.ps1 -DownloadDependencies." />
+    <Error Condition="!Exists('$(SmartChestGameManagedPath)/assembly_valheim.dll')" Text="Provide SmartChestGameManagedPath pointing to Valheim/valheim_Data/Managed." />
+  </Target>
+</Project>
