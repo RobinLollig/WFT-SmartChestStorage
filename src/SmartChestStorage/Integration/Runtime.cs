@@ -202,17 +202,41 @@ internal sealed class Runtime : IDisposable
         // Prioritize assignments only among the remaining nearby destinations.
         foreach (var chest in containers)
             if (chest && chest.GetInventory() != null) session.Containers[chest.GetInventory()] = chest;
-        if (!session.Prioritize) return;
+        if (!session.Prioritize && !session.PreferPartial) return;
         var items = session.Player.GetInventory().GetAllItems().Where(i => Eligible(session.Player, i)).ToArray();
         containers = DestinationPolicy.Prioritize(containers, chest =>
         {
-            if (!chest) return false;
+            if (!chest || !session.Prioritize) return false;
             try { return items.Any(item => StorageFilterRouting.IsExplicitDestination(chest, item)); }
             catch (Exception exception)
             {
                 Warn("priority", "Could not rank a chest; keeping it in the fallback group: " + exception.Message);
                 return false;
             }
+        }, chest =>
+        {
+            if (!session.PreferPartial || !chest) return false;
+            try
+            {
+                var inventory = chest.GetInventory();
+                if (inventory == null) return false;
+                bool filtered = StorageFilterCompatibility.TryGetFilter(chest, out _);
+                if (!filtered && !session.PreserveUnfiltered) return false;
+                foreach (var item in items)
+                {
+                    if (!StorageFilterCompatibility.CanAcceptItem(chest, item)) continue;
+                    foreach (var stored in inventory.GetAllItems())
+                        if (stored.m_shared != null && DestinationPolicy.CanMerge(
+                            item.m_shared.m_name, item.m_quality, item.m_worldLevel, item.m_shared.m_maxStackSize,
+                            stored.m_shared.m_name, stored.m_quality, stored.m_worldLevel,
+                            stored.m_stack, stored.m_shared.m_maxStackSize)) return true;
+                }
+            }
+            catch (Exception exception)
+            {
+                Warn("partial-priority", "Could not inspect partial stacks; retaining normal priority: " + exception.Message);
+            }
+            return false;
         });
     }
 
@@ -250,6 +274,7 @@ internal sealed class SweepSession
 {
     internal readonly Player Player;
     internal readonly bool Prioritize;
+    internal readonly bool PreferPartial;
     internal readonly bool PreserveUnfiltered;
     internal readonly Dictionary<Inventory, Container> Containers = new Dictionary<Inventory, Container>();
     internal readonly DecisionBudget Budget = new DecisionBudget();
@@ -258,6 +283,7 @@ internal sealed class SweepSession
     {
         Player = player;
         Prioritize = settings.PrioritizeFilteredChests.Value;
+        PreferPartial = settings.PreferPartialStacks.Value;
         PreserveUnfiltered = settings.RespectUnfilteredChestBehavior.Value;
     }
 }

@@ -17,12 +17,13 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "wft.SmartChestStorage";
     public const string Name = "SmartChestStorage";
-    public const string Version = "0.1.4";
+    public const string Version = "0.1.5";
     internal const string VPlusGuid = "org.bepinex.plugins.valheim_plus";
     internal const string FilterGuid = "dellarion.valheim.vanillachestitemcategory";
     internal const string EquipmentSlotsGuid = "randyknapp.mods.equipmentandquickslots";
     internal ConfigEntry<bool> Enabled = null!;
     internal ConfigEntry<bool> PrioritizeFilteredChests = null!;
+    internal ConfigEntry<bool> PreferPartialStacks = null!;
     internal ConfigEntry<bool> RespectUnfilteredChestBehavior = null!;
     internal ConfigEntry<bool> DebugLogging = null!;
     internal ConfigEntry<bool> AllowFoodIngredients = null!;
@@ -34,6 +35,7 @@ public sealed class Plugin : BaseUnityPlugin
     {
         Enabled = Config.Bind("General", "Enabled", true, "Enable compatibility for the existing V+ Stack All button. Restart after changing this setting.");
         PrioritizeFilteredChests = Config.Bind("General", "PrioritizeFilteredChests", true, "After trying the open chest, process nearby assigned chests before nearby unfiltered chests.");
+        PreferPartialStacks = Config.Bind("General", "PreferPartialStacks", true, "After the open chest, prefer nearby chests with compatible partial stacks within each filter-priority group.");
         RespectUnfilteredChestBehavior = Config.Bind("General", "RespectUnfilteredChestBehavior", true, "Preserve V+'s existing-item rule for unfiltered chests. False restricts automatic deposits to assigned chests.");
         DebugLogging = Config.Bind("Diagnostics", "DebugLogging", false, "Log bounded, deduplicated destination decisions (at most 40 per sweep).");
         AllowFoodIngredients = Config.Bind("Food", "AllowFoodIngredients", true, "Allow listed raw ingredients while V+ Ignore Food is on. Food in hotbar, equipment and quick slots stays protected.");

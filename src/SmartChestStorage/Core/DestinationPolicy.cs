@@ -55,18 +55,26 @@ internal static class DestinationPolicy
         kind == DestinationKind.AssignedMatch ||
         (kind == DestinationKind.Unfiltered && preserveUnfiltered && originalMatch);
 
-    // Stable partition: retain the original V+ distance order within each group.
-    public static List<T> Prioritize<T>(IReadOnlyList<T> candidates, Func<T, bool> assigned)
+    // Stable within each rank; assignment priority remains stronger than stack priority.
+    public static List<T> Prioritize<T>(IReadOnlyList<T> candidates, Func<T, bool> assigned,
+        Func<T, bool>? partial = null)
     {
-        var result = new List<T>(candidates.Count);
-        var remainder = new List<T>();
+        var groups = new[] { new List<T>(), new List<T>(), new List<T>(), new List<T>() };
         for (int i = 0; i < candidates.Count; i++)
         {
             T item = candidates[i];
-            if (assigned(item)) result.Add(item);
-            else remainder.Add(item);
+            int rank = (assigned(item) ? 0 : 2) + (partial?.Invoke(item) == true ? 0 : 1);
+            groups[rank].Add(item);
         }
-        result.AddRange(remainder);
+        var result = new List<T>(candidates.Count);
+        foreach (var group in groups) result.AddRange(group);
         return result;
     }
+
+    // Matches Inventory.FindFreeStackItem; variant is not part of native stacking.
+    public static bool CanMerge(string incomingName, int incomingQuality, int incomingWorldLevel,
+        int incomingMaxStack, string storedName, int storedQuality, int storedWorldLevel,
+        int storedStack, int storedMaxStack) =>
+        incomingMaxStack > 1 && incomingName == storedName && incomingQuality == storedQuality &&
+        incomingWorldLevel == storedWorldLevel && storedStack > 0 && storedStack < storedMaxStack;
 }

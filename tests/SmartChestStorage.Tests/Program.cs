@@ -22,6 +22,8 @@ internal static class Program
         Run("OdinArchitect storage and barrel prefab registration", ContainerDefaults);
         Run("custom container entries deduplicate and reject invalid IDs independently", ContainerCustomEntries);
         Run("stable explicit priority among nearby chests", PriorityOrder);
+        Run("partial stacks retain filter priority and stable ties", PartialPriority);
+        Run("partial stack compatibility follows native quality and world level", PartialCompatibility);
         Run("open chest first with partial overflow and filter rejection", OpenChestFirst);
         Run("six-chest capacity and fallback simulation", SixChests);
         Run("multi-resource and partial-capacity simulation", MultipleResources);
@@ -80,6 +82,29 @@ internal static class Program
         var result = DestinationPolicy.Prioritize(candidates, x => x.StartsWith("assigned-", StringComparison.Ordinal));
         Assert(result.SequenceEqual(new[] { "assigned-stone", "assigned-wood", "near-unfiltered", "far-unfiltered" }));
         Assert(DestinationPolicy.Prioritize(candidates, _ => false).SequenceEqual(candidates));
+    }
+
+    private static void PartialPriority()
+    {
+        var input = new[] { "unfiltered-empty", "assigned-empty", "unfiltered-partial", "assigned-partial-a", "assigned-full", "assigned-partial-b" };
+        bool Assigned(string x) => x.StartsWith("assigned-", StringComparison.Ordinal);
+        bool Partial(string x) => x.Contains("partial", StringComparison.Ordinal);
+        Assert(DestinationPolicy.Prioritize(input, Assigned, Partial).SequenceEqual(new[] {
+            "assigned-partial-a", "assigned-partial-b", "assigned-empty", "assigned-full", "unfiltered-partial", "unfiltered-empty" }));
+        Assert(DestinationPolicy.Prioritize(input, Assigned, _ => false).SequenceEqual(DestinationPolicy.Prioritize(input, Assigned)));
+        Assert(DestinationPolicy.Prioritize(input, _ => false, Partial).Take(3).SequenceEqual(new[] {
+            "unfiltered-partial", "assigned-partial-a", "assigned-partial-b" }));
+        Assert(DestinationPolicy.Prioritize(input, _ => false, _ => false).SequenceEqual(input));
+    }
+
+    private static void PartialCompatibility()
+    {
+        Assert(DestinationPolicy.CanMerge("stone", 1, 0, 50, "stone", 1, 0, 49, 50));
+        Assert(!DestinationPolicy.CanMerge("stone", 1, 0, 50, "stone", 1, 0, 50, 50));
+        Assert(!DestinationPolicy.CanMerge("stone", 1, 0, 50, "wood", 1, 0, 49, 50));
+        Assert(!DestinationPolicy.CanMerge("stone", 1, 0, 50, "stone", 2, 0, 49, 50));
+        Assert(!DestinationPolicy.CanMerge("stone", 1, 0, 50, "stone", 1, 1, 49, 50));
+        Assert(!DestinationPolicy.CanMerge("tool", 1, 0, 1, "tool", 1, 0, 1, 1));
     }
 
     private static void IngredientFoods()

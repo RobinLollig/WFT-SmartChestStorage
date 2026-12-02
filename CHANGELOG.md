@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- Prefer compatible partial stacks in nearby chests, preserving open-chest and filter priority. Configurable with `PreferPartialStacks`.
+
 ## 0.1.4
 - Add filter support for OdinArchitect storages, crates and barrels.
 - Add server-side container registration and an editable list of extra chest prefabs.

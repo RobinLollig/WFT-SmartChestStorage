@@ -20,6 +20,8 @@ Install SmartChestStorage and ChestItemFilter on clients **and** the server. The
 2. Open a chest and press the existing **Stack All** button.
 3. The open chest fills first. Remaining items go to nearby assigned chests, then normal V+ destinations.
 
+Within each nearby destination group, chests with compatible partial stacks are tried first. Set `PreferPartialStacks` to `false` to disable this.
+
 Chest filters, V+ range, exclusions and access rules still apply. No new buttons or hotkeys.
 
 ## Additional storage
@@ -38,6 +40,7 @@ Keep V+ **Ignore Food** enabled. Raw ingredients such as vegetables, berries, mu
 |---|---|
 | Enabled | true |
 | PrioritizeFilteredChests | true |
+| PreferPartialStacks | true |
 | RespectUnfilteredChestBehavior | true |
 | DebugLogging | false |
 | AllowFoodIngredients | true |
