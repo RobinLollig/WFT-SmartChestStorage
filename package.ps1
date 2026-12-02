@@ -39,7 +39,7 @@ function New-DeterministicZip($Output, $Entries) {
 }
 
 $entries = @{}
-foreach ($name in @('manifest.json','README.md','CHANGELOG.md','LICENSE','THIRD-PARTY-NOTICES.md','dependencies.lock.json','icon.png','docs/PLAYER-INSTALL.md','docs/BUILD.md','docs/RESEARCH.md','docs/COMPATIBILITY.md','docs/MULTIPLAYER-TESTS.md')) { $entries[$name] = Join-Path $PSScriptRoot $name }
+foreach ($name in @('manifest.json','README.md','CHANGELOG.md','LICENSE','THIRD-PARTY-NOTICES.md','icon.png')) { $entries[$name] = Join-Path $PSScriptRoot $name }
 $entries['BepInEx/plugins/SmartChestStorage/SmartChestStorage.dll'] = $dll
 $runtimeZip = Join-Path $artifacts "SmartChestStorage-$($manifest.version_number).zip"
 New-DeterministicZip $runtimeZip $entries

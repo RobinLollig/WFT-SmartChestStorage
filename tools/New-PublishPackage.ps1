@@ -38,5 +38,4 @@ try {
 } finally { $archive.Dispose() }
 ((Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($output)) |
     Set-Content -LiteralPath (Join-Path $artifacts 'PUBLISH-SHA256.txt') -Encoding ASCII
-Write-Output "Runtime-only review candidate: $output"
-Write-Output 'Complete the game verification and resolve the rejected listing with moderators before resubmitting.'
+Write-Output "Runtime package: $output"
