@@ -14,4 +14,4 @@ Optional build arguments: `-GameManagedPath`, `-ValheimPlusPath`, `-ChestItemFil
 
 `build.ps1` builds the plugin and runs the automated tests. Outputs and checksums are in `artifacts`.
 
-The runtime review ZIP contains the plugin and package metadata. The separate source ZIP contains code, build scripts and tests. Game and dependency DLLs are never bundled.
+The release ZIP contains the plugin and package metadata. The separate source ZIP contains code, build scripts and tests. Game and dependency DLLs are never bundled.

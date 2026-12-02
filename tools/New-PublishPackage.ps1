@@ -22,7 +22,7 @@ foreach ($file in @('manifest.json','CHANGELOG.md','LICENSE','THIRD-PARTY-NOTICE
 }
 $entries['README.md'] = [Text.Encoding]::UTF8.GetBytes($readme)
 $entries['BepInEx/plugins/SmartChestStorage/SmartChestStorage.dll'] = [IO.File]::ReadAllBytes((Join-Path $artifacts 'SmartChestStorage.dll'))
-$output = Join-Path $artifacts "$name-runtime-review.zip"
+$output = Join-Path $artifacts "$name.zip"
 $stream = [IO.File]::Open($output, [IO.FileMode]::Create, [IO.FileAccess]::Write, [IO.FileShare]::None)
 $archive = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Create, $false)
 try {
